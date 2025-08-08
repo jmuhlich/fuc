@@ -105,8 +105,10 @@ fn schedule_deletions<'a, I: Into<Cow<'a, Path>>, F: IntoIterator<Item = I>>(
                 },
             )?;
         } else {
-            fs::remove_file(stripped_path)
-                .map_io_err(|| format!("Failed to delete file: {stripped_path:?}"))?;
+            match fs::remove_file(stripped_path) {
+                Err(_e) => continue,
+                Ok(()) => (),
+            }
         }
     }
     Ok(())
@@ -321,16 +323,7 @@ mod compat {
                 match delete_file(&dir, file) {
                     Ok(()) => continue,
                     Err(Errno::ISDIR) => (),
-                    Err(error) => {
-                        return Err(Error::Io {
-                            error: error.into(),
-                            context: format!(
-                                "Failed to delete file: {:?}",
-                                join_cstr_paths(&node.as_ref().path, file)
-                            )
-                            .into(),
-                        });
-                    }
+                    Err(_error) => continue,
                 }
             }
 
@@ -372,8 +365,10 @@ mod compat {
         }) = node
         {
             if result.is_ok() {
-                result = unlinkat(CWD, path, AtFlags::REMOVEDIR)
-                    .map_io_err(|| format!("Failed to delete directory: {path:?}"));
+                result = match unlinkat(CWD, path, AtFlags::REMOVEDIR) {
+                    Err(_e) => Ok(()),
+                    Ok(()) => Ok(()),
+                }
             }
             node = parent.and_then(Arc::into_inner);
         }

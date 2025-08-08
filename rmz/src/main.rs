@@ -86,7 +86,7 @@ fn init_progress() {
 
     use indicatif::{ProgressState, ProgressStyle};
     use tracing::level_filters::LevelFilter;
-    use tracing_indicatif::IndicatifLayer;
+    use tracing_indicatif::{IndicatifLayer,TickSettings};
     use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
     let indicatif_layer = IndicatifLayer::new()
@@ -128,7 +128,12 @@ fn init_progress() {
             ),
         )
         .with_span_child_prefix_symbol("↳ ")
-        .with_span_child_prefix_indent(" ");
+        .with_span_child_prefix_indent(" ")
+        .with_max_progress_bars(30, None)
+        .with_tick_settings(TickSettings {
+            term_draw_hz: 1,
+            ..Default::default()
+        });
 
     tracing_subscriber::registry()
         .with(tracing_subscriber::fmt::layer().with_writer(indicatif_layer.get_stderr_writer()))

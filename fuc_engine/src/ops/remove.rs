@@ -205,7 +205,7 @@ mod compat {
         let mut available_parallelism = thread::available_parallelism()
             .map(NonZeroUsize::get)
             .unwrap_or(1)
-            - 1;
+            * 10;
 
         thread::scope(|scope| {
             let mut threads = Vec::with_capacity(available_parallelism);

@@ -262,13 +262,15 @@ mod compat {
         buf: &mut [MaybeUninit<u8>],
         maybe_spawn: impl FnMut(),
     ) -> Result<(), Error> {
-        let dir = openat(
+        let dir = match openat(
             CWD,
             &node.path,
             OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW,
             Mode::empty(),
-        )
-        .map_io_err(|| format!("Failed to open directory: {:?}", node.path))?;
+        ) {
+            Err(_e) => return Ok(()),
+            Ok(d) => d,
+        };
         let node = delete_dir_contents(node, dir, buf, maybe_spawn)?;
         delete_empty_dir_chain(node)
     }
